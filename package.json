@@ -1,6 +1,6 @@
 {
   "name": "@eyeoverthink/jvm-hdops-bytecode",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "type": "module",
   "description": "Zero-dependency JVM .class binary emitter and disassembler for unrolled branchless 157x lxor (0x83) hyperdimensional binding and Long.bitCount Hamming distance, with Java 25 HotSpot benchmarks.",
   "license": "Apache-2.0",
@@ -40,7 +40,7 @@
     "access": "public"
   },
   "scripts": {
-    "test": "node --test test/core.test.js"
+    "test": "node --test test/core.test.js test/parser-lengths.test.js"
   },
   "engines": {
     "node": ">=20.0.0"

@@ -12,7 +12,7 @@ export interface ParsedMethodSummary {
   codeLength: number;
   lxorCount: number;
   branchCount: number;
-  instructions: Array<{ pc: number; opcode: number; mnemonic: string }>;
+  instructions: Array<{ pc: number; opcode: number; mnemonic: string; length: number }>;
 }
 
 export interface ParsedClassFile {
@@ -34,3 +34,7 @@ export function parseClassFile(input: Uint8Array | ArrayBuffer): ParsedClassFile
 export function popcount64(value: bigint): number;
 export function bindVectors(a: BigUint64Array, b: BigUint64Array): BigUint64Array;
 export function hammingDistance(a: BigUint64Array, b: BigUint64Array): number;
+/** Byte length of the instruction at code[pc] (JVMS 17 ch. 6); throws on reserved opcodes or truncation. */
+export function instructionLength(code: Uint8Array, pc: number): number;
+/** Decode a CONSTANT_Utf8 payload (modified UTF-8, JVMS 4.4.7). */
+export function decodeModifiedUtf8(bytes: Uint8Array): string;
