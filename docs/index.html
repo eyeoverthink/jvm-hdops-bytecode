@@ -202,14 +202,17 @@ java -cp java/out BytecodeDisassembler java/out/HDOps.class
       document.getElementById("cls-bytes").textContent = `${parsed.totalBytes} B`;
       document.getElementById("cls-lxor").textContent = String(parsed.totalLxorCount);
       document.getElementById("cls-branches").textContent = String(parsed.totalBranchCount);
-      document.getElementById("methods-tbody").innerHTML = parsed.methods.map((m) => `
+      document.getElementById("methods-tbody").innerHTML = parsed.methods.map((m) => {
+        const sig = `${m.name}${m.descriptor}`.replaceAll("<", "&lt;").replaceAll(">", "&gt;");
+        return `
         <tr>
-          <td><code>${m.name}${m.descriptor}</code></td>
+          <td><code>${sig}</code></td>
           <td>${m.codeLength} B</td>
           <td>${m.lxorCount}</td>
           <td>${m.branchCount}</td>
         </tr>
-      `).join("");
+      `;
+      }).join("");
 
       const bindM = parsed.methods.find((m) => m.name === "bind");
       document.getElementById("disasm-preview").textContent = bindM
