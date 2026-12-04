@@ -25,7 +25,7 @@ Zero-dependency **JVM `.class` binary emitter & disassembler** (`0xCAFEBABE`) fo
 | 8 | 397.54 | 350.24 | 1.14 | 98.74 | 991.56 |
 
 - **`bind`:** the ratio ranged from **0.89 to 1.48** (median 1.23). Once it was slower. No fixed speed-up can be claimed from this harness; an earlier README figure of "1.78× faster" did not reproduce.
-- **`hamming`:** the loop was faster in every run, by about 9–12× (79–102 ns against 914–1107 ns). Why (C2 vectorisation of the loop, the 2.4 KB unrolled method exceeding inlining limits) has not been checked.
+- **`hamming`:** the loop was faster in every run, by about 10–12× (79–102 ns against 914–1107 ns). Why (C2 vectorisation of the loop, the 2.4 KB unrolled method exceeding inlining limits) has not been checked.
 
 To compare on your machine, run the benchmark several times and report the spread, or port it to JMH.
 
