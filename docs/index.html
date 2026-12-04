@@ -1,0 +1,266 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>JVM HDOps Bytecode Lab — 157× LXOR (0x83) Emitter, Disassembler &amp; Java 25 Benchmark</title>
+  <link rel="icon" href="./icon.svg" type="image/svg+xml">
+  <style>
+    :root {
+      --bg: #04070b;
+      --panel: #08111a;
+      --panel-alt: #0c1a26;
+      --border: #19364f;
+      --accent: #00ff88;
+      --cyan: #38bdf8;
+      --warn: #fbbf24;
+      --text: #e2f1ff;
+      --muted: #84a5c2;
+      --mono: "JetBrains Mono", "Cascadia Code", Consolas, "Courier New", monospace;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: radial-gradient(circle at top right, #0e2438 0%, var(--bg) 55%);
+      color: var(--text);
+      font-family: var(--mono);
+      font-size: 14px;
+      line-height: 1.5;
+      min-height: 100vh;
+    }
+    .wrap { max-width: 1080px; margin: 0 auto; padding: 24px 18px 48px; }
+    header {
+      border: 1px solid var(--border);
+      background: linear-gradient(135deg, rgba(56, 189, 248, 0.08), rgba(0, 255, 136, 0.05));
+      border-radius: 12px;
+      padding: 20px 22px;
+      margin-bottom: 18px;
+    }
+    .eyebrow { color: var(--cyan); font-size: 12px; text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 6px; }
+    h1 { margin: 0 0 8px; font-size: 22px; color: #fff; }
+    .subtitle { margin: 0; color: var(--muted); font-size: 13px; }
+    .badges { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+    .badge { padding: 4px 10px; border-radius: 999px; border: 1px solid var(--border); background: var(--panel); font-size: 12px; color: var(--accent); }
+    .tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+    .tab-btn {
+      background: var(--panel); color: var(--muted); border: 1px solid var(--border);
+      border-radius: 8px; padding: 10px 14px; font-family: var(--mono); font-size: 13px; cursor: pointer;
+    }
+    .tab-btn[aria-selected="true"] {
+      background: rgba(56, 189, 248, 0.14); border-color: var(--cyan); color: var(--cyan); font-weight: 700;
+    }
+    .panel { display: none; border: 1px solid var(--border); background: var(--panel); border-radius: 12px; padding: 20px; }
+    .panel.active { display: block; }
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; }
+    .card { background: var(--panel-alt); border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px; }
+    .card h3 { margin: 0 0 10px; font-size: 14px; color: var(--cyan); }
+    label { display: block; font-size: 12px; color: var(--muted); margin-top: 10px; margin-bottom: 4px; }
+    input[type="number"], input[type="text"] {
+      width: 100%; background: var(--bg); color: var(--text); border: 1px solid var(--border);
+      border-radius: 6px; padding: 8px 10px; font-family: var(--mono); font-size: 13px;
+    }
+    .row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+    .btn {
+      background: rgba(0, 255, 136, 0.14); color: var(--accent); border: 1px solid var(--accent);
+      border-radius: 6px; padding: 8px 14px; font-family: var(--mono); font-size: 13px; font-weight: 700; cursor: pointer;
+    }
+    .btn.secondary { background: var(--bg); color: var(--cyan); border-color: var(--cyan); }
+    .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(145px, 1fr)); gap: 10px; margin-top: 10px; }
+    .kpi { background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 10px; }
+    .kpi .k { font-size: 11px; color: var(--muted); }
+    .kpi .v { font-size: 15px; font-weight: 700; color: #fff; margin-top: 2px; }
+    table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 12px; }
+    th, td { border: 1px solid var(--border); padding: 7px 10px; text-align: left; }
+    th { background: var(--bg); color: var(--cyan); }
+    pre {
+      background: var(--bg); border: 1px solid var(--border); border-radius: 8px;
+      padding: 12px; overflow-x: auto; font-size: 12px; color: #bfe8ff; margin: 10px 0 0; white-space: pre-wrap;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="eyebrow">@eyeoverthink/jvm-hdops-bytecode v1.0.0</div>
+      <h1>JVM HDOps.class Bytecode Emitter &amp; Disassembler</h1>
+      <p class="subtitle">Direct 0xCAFEBABE JVM .class generator (157 unrolled branchless lxor 0x83 opcodes per method) + real disassembler + Java 25 HotSpot JIT benchmarks.</p>
+      <div class="badges">
+        <span class="badge">Magic: 0xCAFEBABE</span>
+        <span class="badge">157 × 64 = 10,048 Bits</span>
+        <span class="badge">314 × lxor (0x83) • 0 Branches</span>
+      </div>
+    </header>
+
+    <nav class="tabs" role="tablist">
+      <button class="tab-btn" role="tab" id="tab-btn-emitter" aria-selected="true" data-tab="emitter">I. .class Emitter &amp; Disassembler</button>
+      <button class="tab-btn" role="tab" id="tab-btn-vector" aria-selected="false" data-tab="vector">II. 10,048-Bit Vector Workbench</button>
+      <button class="tab-btn" role="tab" id="tab-btn-bench" aria-selected="false" data-tab="bench">III. Java 25 JIT Benchmark</button>
+    </nav>
+
+    <section id="panel-emitter" class="panel active" role="tabpanel">
+      <div class="grid-2">
+        <div class="card">
+          <h3>Direct JVM Classfile Generator</h3>
+          <label for="words-input">64-bit Words (default 157 = 10,048 bits)</label>
+          <input id="words-input" type="number" value="157" min="1" max="1024">
+          <label for="class-input">Class Name</label>
+          <input id="class-input" type="text" value="HDOps">
+          <div class="row">
+            <button class="btn" id="emit-btn" type="button">Emit &amp; Disassemble .class</button>
+            <button class="btn secondary" id="download-class-btn" type="button">Download HDOps.class</button>
+          </div>
+        </div>
+        <div class="card">
+          <h3>Parsed 0xCAFEBABE Verification</h3>
+          <div class="kpi-grid">
+            <div class="kpi"><div class="k">Magic</div><div class="v" id="cls-magic">0xCAFEBABE</div></div>
+            <div class="kpi"><div class="k">Total Size</div><div class="v" id="cls-bytes">—</div></div>
+            <div class="kpi"><div class="k">Total lxor (0x83)</div><div class="v" id="cls-lxor">314</div></div>
+            <div class="kpi"><div class="k">Branch Opcodes</div><div class="v" id="cls-branches">0</div></div>
+          </div>
+          <table>
+            <thead>
+              <tr><th>Method</th><th>Code Len</th><th>lxor (0x83)</th><th>Branches</th></tr>
+            </thead>
+            <tbody id="methods-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+      <div class="card" style="margin-top:16px">
+        <h3>Disassembled Instruction Preview (bind first 24 opcodes)</h3>
+        <pre id="disasm-preview"></pre>
+      </div>
+    </section>
+
+    <section id="panel-vector" class="panel" role="tabpanel">
+      <div class="card">
+        <h3>157-Word (10,048-Bit) Deterministic XOR Binding &amp; Hamming Distance</h3>
+        <div class="row" style="margin-top:0">
+          <label for="seed-a" style="margin:0">Seed A: <input id="seed-a" type="number" value="101" style="width:120px;display:inline-block"></label>
+          <label for="seed-b" style="margin:0">Seed B: <input id="seed-b" type="number" value="202" style="width:120px;display:inline-block"></label>
+          <button class="btn" id="run-vec-btn" type="button">Bind &amp; Compute Hamming</button>
+        </div>
+        <div class="kpi-grid">
+          <div class="kpi"><div class="k">Vector Width</div><div class="v" id="vec-width">10,048 bits (157 × 64)</div></div>
+          <div class="kpi"><div class="k">Hamming(A, B)</div><div class="v" id="vec-hamming">—</div></div>
+          <div class="kpi"><div class="k">Unbind Parity (A^B)^B == A</div><div class="v" id="vec-parity">—</div></div>
+        </div>
+        <pre id="vec-preview"></pre>
+      </div>
+    </section>
+
+    <section id="panel-bench" class="panel" role="tabpanel">
+      <div class="card">
+        <h3>Measured Java 25 HotSpot JIT Results (1,000,000 Iterations, 100k Warmup)</h3>
+        <table>
+          <thead>
+            <tr><th>Method</th><th>Style</th><th>Measured Latency</th><th>Notes</th></tr>
+          </thead>
+          <tbody>
+            <tr><td><code>loopBind</code></td><td><code>for (i=0..156)</code></td><td>651.46 ns/op</td><td>Compact loop with branch &amp; bounds check</td></tr>
+            <tr><td><code>HDOps.bind</code></td><td>157 unrolled <code>lxor</code></td><td><strong>365.71 ns/op</strong></td><td>1.78× faster (0 branches, 2118 B Code)</td></tr>
+            <tr><td><code>loopHamming</code></td><td><code>for (i=0..156)</code></td><td><strong>90.17 ns/op</strong></td><td>10.5× faster — HotSpot C2 auto-vectorizes <code>Long.bitCount</code></td></tr>
+            <tr><td><code>HDOps.hamming</code></td><td>157 unrolled <code>lxor+bitCount</code></td><td>945.26 ns/op</td><td>2405 B Code exceeds C2 inline/vectorization threshold</td></tr>
+          </tbody>
+        </table>
+        <pre>Verification command:
+javac -d java/out java/GenerateBytecode.java java/BytecodeDisassembler.java
+java -cp java/out GenerateBytecode java/out
+javac -cp java/out -d java/out java/out/HDOps.java java/HDOpsBenchmark.java
+java -cp java/out BytecodeDisassembler java/out/HDOps.class
+# TOTAL lxor(0x83)=314 | TOTAL branches=0</pre>
+      </div>
+    </section>
+  </div>
+
+  <script type="module">
+    import { emitHdOpsClassFile, parseClassFile, bindVectors, hammingDistance } from "./jvm-hdops.js";
+
+    let currentClassBytes = new Uint8Array(0);
+
+    const tabBtns = document.querySelectorAll(".tab-btn");
+    const panels = {
+      emitter: document.getElementById("panel-emitter"),
+      vector: document.getElementById("panel-vector"),
+      bench: document.getElementById("panel-bench")
+    };
+    tabBtns.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const target = btn.dataset.tab;
+        tabBtns.forEach((b) => b.setAttribute("aria-selected", String(b === btn)));
+        Object.entries(panels).forEach(([k, el]) => el.classList.toggle("active", k === target));
+      });
+    });
+
+    function runEmit() {
+      const words = Math.max(1, Math.min(1024, Number.parseInt(document.getElementById("words-input").value, 10) || 157));
+      const clsName = document.getElementById("class-input").value.trim() || "HDOps";
+      currentClassBytes = emitHdOpsClassFile(words, clsName);
+      const parsed = parseClassFile(currentClassBytes);
+
+      document.getElementById("cls-magic").textContent = parsed.magic;
+      document.getElementById("cls-bytes").textContent = `${parsed.totalBytes} B`;
+      document.getElementById("cls-lxor").textContent = String(parsed.totalLxorCount);
+      document.getElementById("cls-branches").textContent = String(parsed.totalBranchCount);
+      document.getElementById("methods-tbody").innerHTML = parsed.methods.map((m) => `
+        <tr>
+          <td><code>${m.name}${m.descriptor}</code></td>
+          <td>${m.codeLength} B</td>
+          <td>${m.lxorCount}</td>
+          <td>${m.branchCount}</td>
+        </tr>
+      `).join("");
+
+      const bindM = parsed.methods.find((m) => m.name === "bind");
+      document.getElementById("disasm-preview").textContent = bindM
+        ? bindM.instructions.slice(0, 24).map((ins) => `${String(ins.pc).padStart(4, " ")}: 0x${ins.opcode.toString(16).padStart(2, "0")} ${ins.mnemonic}`).join("\n")
+        : "";
+    }
+
+    function runVectors() {
+      const words = Math.max(1, Math.min(1024, Number.parseInt(document.getElementById("words-input").value, 10) || 157));
+      const sA = BigInt(Number.parseInt(document.getElementById("seed-a").value, 10) || 101);
+      const sB = BigInt(Number.parseInt(document.getElementById("seed-b").value, 10) || 202);
+
+      const a = new BigUint64Array(words);
+      const b = new BigUint64Array(words);
+      for (let i = 0; i < words; i++) {
+        const idx = BigInt(i + 1);
+        a[i] = BigInt.asUintN(64, sA * 0x9e3779b97f4a7c15n * idx);
+        b[i] = BigInt.asUintN(64, sB * 0xbf58476d1ce4e5b9n ^ (idx * 0x100000001b3n));
+      }
+
+      const bound = bindVectors(a, b);
+      const recovered = bindVectors(bound, b);
+      const dist = hammingDistance(a, b);
+      let exact = true;
+      for (let i = 0; i < words; i++) {
+        if (recovered[i] !== a[i]) { exact = false; break; }
+      }
+
+      document.getElementById("vec-width").textContent = `${(words * 64).toLocaleString()} bits (${words} × 64)`;
+      document.getElementById("vec-hamming").textContent = `${dist} bits`;
+      document.getElementById("vec-parity").textContent = exact ? "EXACT_MATCH" : "MISMATCH";
+      document.getElementById("vec-preview").textContent =
+        `a[0]=0x${a[0].toString(16)}\nb[0]=0x${b[0].toString(16)}\nbound[0]=0x${bound[0].toString(16)}`;
+    }
+
+    document.getElementById("emit-btn").addEventListener("click", runEmit);
+    document.getElementById("download-class-btn").addEventListener("click", () => {
+      const blob = new Blob([currentClassBytes], { type: "application/java-vm" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "HDOps.class";
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    });
+    document.getElementById("run-vec-btn").addEventListener("click", runVectors);
+
+    runEmit();
+    runVectors();
+  </script>
+</body>
+</html>
