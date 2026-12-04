@@ -151,16 +151,16 @@
 
     <section id="panel-bench" class="panel" role="tabpanel">
       <div class="card">
-        <h3>Measured Java 25 HotSpot JIT Results (1,000,000 Iterations, 100k Warmup)</h3>
+        <h3>JVM Microbenchmark Tradeoffs (<code>java/HDOpsBenchmark.java</code>)</h3>
         <table>
           <thead>
-            <tr><th>Method</th><th>Style</th><th>Measured Latency</th><th>Notes</th></tr>
+            <tr><th>Method</th><th>Style</th><th>Structural Metric</th><th>Notes</th></tr>
           </thead>
           <tbody>
-            <tr><td><code>loopBind</code></td><td><code>for (i=0..156)</code></td><td>651.46 ns/op</td><td>Compact loop with branch &amp; bounds check</td></tr>
-            <tr><td><code>HDOps.bind</code></td><td>157 unrolled <code>lxor</code></td><td><strong>365.71 ns/op</strong></td><td>1.78× faster (0 branches, 2118 B Code)</td></tr>
-            <tr><td><code>loopHamming</code></td><td><code>for (i=0..156)</code></td><td><strong>90.17 ns/op</strong></td><td>10.5× faster — HotSpot C2 auto-vectorizes <code>Long.bitCount</code></td></tr>
-            <tr><td><code>HDOps.hamming</code></td><td>157 unrolled <code>lxor+bitCount</code></td><td>945.26 ns/op</td><td>2405 B Code exceeds C2 inline/vectorization threshold</td></tr>
+            <tr><td><code>loopBind</code></td><td><code>for (i=0..156)</code></td><td>Loop branch + bounds check</td><td>Compact loop; relative speed vs unrolled varies by JVM/CPU</td></tr>
+            <tr><td><code>HDOps.bind</code></td><td>157 unrolled <code>lxor</code></td><td>0 branches, 2118 B Code</td><td>Spec-valid branchless bytecode; speed depends on allocation/C2</td></tr>
+            <tr><td><code>loopHamming</code></td><td><code>for (i=0..156)</code></td><td>Compact loop</td><td>HotSpot C2 auto-vectorizes <code>Long.bitCount</code> with SIMD <code>popcnt</code></td></tr>
+            <tr><td><code>HDOps.hamming</code></td><td>157 unrolled <code>lxor+bitCount</code></td><td>0 branches, 2405 B Code</td><td>Exceeds C2 inline/vectorization threshold; slower than <code>loopHamming</code></td></tr>
           </tbody>
         </table>
         <pre>Verification command:

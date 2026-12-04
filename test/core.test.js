@@ -90,8 +90,10 @@ test("JS 157-word BigUint64Array bindVectors and hammingDistance match JVM HDOps
   assert.equal(hammingDistance(a, b), 4894);
 });
 
-test("Repo parity: src/jvm-hdops.js matches docs/jvm-hdops.js", () => {
+test("Repo parity: src/jvm-hdops.js matches docs/jvm-hdops.js", (t) => {
+  const docsPath = path.join(ROOT, "docs", "jvm-hdops.js");
+  if (!fs.existsSync(docsPath)) { t.skip("docs/ not included in published npm tarball"); return; }
   const src = fs.readFileSync(path.join(ROOT, "src", "jvm-hdops.js"), "utf8");
-  const docs = fs.readFileSync(path.join(ROOT, "docs", "jvm-hdops.js"), "utf8");
+  const docs = fs.readFileSync(docsPath, "utf8");
   assert.equal(docs, src);
 });

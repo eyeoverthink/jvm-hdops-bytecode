@@ -15,6 +15,7 @@
   "files": [
     "src/",
     "java/*.java",
+    "test/",
     "README.md",
     "LICENSE"
   ],
