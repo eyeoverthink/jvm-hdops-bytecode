@@ -2,6 +2,15 @@
 
 Zero-dependency **JVM `.class` binary emitter & disassembler** (`0xCAFEBABE`) for unrolled branchless `157 × lxor` (`0x83`) hyperdimensional vector binding (`157 × 64 = 10,048` bits) and `Long.bitCount` Hamming distance, paired with Java source generation and a simple HotSpot timing harness.
 
+<!-- status-2026-12-14:start -->
+## Current status (Dec 14, 2026)
+
+- **What it is:** A zero-dependency JVM .class emitter and disassembler for unrolled branchless hyperdimensional binding, with Java HotSpot benchmarks.
+- **Live / maintained:** Live: https://eyeoverthink.github.io/jvm-hdops-bytecode/ (last release 1.0.0).
+- **Just merged:** Nothing in this pass.
+- **Open PRs pending:** #1 (class-file parser fix, version 1.1.0) passes its tests but conflicts with main in package.json.
+<!-- status-2026-12-14:end -->
+
 **Live Explorer:** https://eyeoverthink.github.io/jvm-hdops-bytecode/
 
 ## Verified Architecture
