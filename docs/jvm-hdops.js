@@ -9,59 +9,133 @@ export const OP_LXOR = 0x83;
 export const JVM_MAGIC = 0xcafebabe;
 
 const textEncoder = new TextEncoder();
-const textDecoder = new TextDecoder();
 
+// Every instruction a class file may contain (JVMS 17, chapter 6), with the
+// number of operand bytes that follow the opcode. tableswitch (0xaa),
+// lookupswitch (0xab) and wide (0xc4) have variable length (-1) and are
+// measured by instructionLength(). Opcodes 0xca..0xff are reserved or unused
+// and must not appear in a class file.
+const MNEMONICS = [
+  "nop", "aconst_null", "iconst_m1", "iconst_0", "iconst_1", "iconst_2", "iconst_3", "iconst_4",
+  "iconst_5", "lconst_0", "lconst_1", "fconst_0", "fconst_1", "fconst_2", "dconst_0", "dconst_1",
+  "bipush", "sipush", "ldc", "ldc_w", "ldc2_w", "iload", "lload", "fload",
+  "dload", "aload", "iload_0", "iload_1", "iload_2", "iload_3", "lload_0", "lload_1",
+  "lload_2", "lload_3", "fload_0", "fload_1", "fload_2", "fload_3", "dload_0", "dload_1",
+  "dload_2", "dload_3", "aload_0", "aload_1", "aload_2", "aload_3", "iaload", "laload",
+  "faload", "daload", "aaload", "baload", "caload", "saload", "istore", "lstore",
+  "fstore", "dstore", "astore", "istore_0", "istore_1", "istore_2", "istore_3", "lstore_0",
+  "lstore_1", "lstore_2", "lstore_3", "fstore_0", "fstore_1", "fstore_2", "fstore_3", "dstore_0",
+  "dstore_1", "dstore_2", "dstore_3", "astore_0", "astore_1", "astore_2", "astore_3", "iastore",
+  "lastore", "fastore", "dastore", "aastore", "bastore", "castore", "sastore", "pop",
+  "pop2", "dup", "dup_x1", "dup_x2", "dup2", "dup2_x1", "dup2_x2", "swap",
+  "iadd", "ladd", "fadd", "dadd", "isub", "lsub", "fsub", "dsub",
+  "imul", "lmul", "fmul", "dmul", "idiv", "ldiv", "fdiv", "ddiv",
+  "irem", "lrem", "frem", "drem", "ineg", "lneg", "fneg", "dneg",
+  "ishl", "lshl", "ishr", "lshr", "iushr", "lushr", "iand", "land",
+  "ior", "lor", "ixor", "lxor", "iinc", "i2l", "i2f", "i2d",
+  "l2i", "l2f", "l2d", "f2i", "f2l", "f2d", "d2i", "d2l",
+  "d2f", "i2b", "i2c", "i2s", "lcmp", "fcmpl", "fcmpg", "dcmpl",
+  "dcmpg", "ifeq", "ifne", "iflt", "ifge", "ifgt", "ifle", "if_icmpeq",
+  "if_icmpne", "if_icmplt", "if_icmpge", "if_icmpgt", "if_icmple", "if_acmpeq", "if_acmpne", "goto",
+  "jsr", "ret", "tableswitch", "lookupswitch", "ireturn", "lreturn", "freturn", "dreturn",
+  "areturn", "return", "getstatic", "putstatic", "getfield", "putfield", "invokevirtual", "invokespecial",
+  "invokestatic", "invokeinterface", "invokedynamic", "new", "newarray", "anewarray", "arraylength", "athrow",
+  "checkcast", "instanceof", "monitorenter", "monitorexit", "wide", "multianewarray", "ifnull", "ifnonnull",
+  "goto_w", "jsr_w"
+];
+
+function operandBytes(op) {
+  if (op === 0x10 || op === 0x12 || op === 0xbc || op === 0xa9) return 1;      // bipush ldc newarray ret
+  if ((op >= 0x15 && op <= 0x19) || (op >= 0x36 && op <= 0x3a)) return 1;      // xload/xstore index
+  if (op === 0x11 || op === 0x13 || op === 0x14 || op === 0x84) return 2;      // sipush ldc_w ldc2_w iinc
+  if (op >= 0x99 && op <= 0xa8) return 2;                                       // if*, goto, jsr
+  if (op >= 0xb2 && op <= 0xb8) return 2;                                       // field + invoke
+  if (op === 0xbb || op === 0xbd || op === 0xc0 || op === 0xc1) return 2;      // new anewarray checkcast instanceof
+  if (op === 0xc6 || op === 0xc7) return 2;                                     // ifnull ifnonnull
+  if (op === 0xc5) return 3;                                                    // multianewarray
+  if (op === 0xb9 || op === 0xba || op === 0xc8 || op === 0xc9) return 4;      // invokeinterface invokedynamic goto_w jsr_w
+  if (op === 0xaa || op === 0xab || op === 0xc4) return -1;                    // variable
+  return 0;
+}
+
+/** Instructions that transfer control somewhere other than the next instruction (returns and athrow excluded). */
 const BRANCH_OPCODES = new Set([
   0x99, 0x9a, 0x9b, 0x9c, 0x9d, 0x9e, // ifeq..ifle
   0x9f, 0xa0, 0xa1, 0xa2, 0xa3, 0xa4, // if_icmpeq..if_icmple
   0xa5, 0xa6,                         // if_acmpeq, if_acmpne
-  0xa7, 0xa8,                         // goto, jsr
+  0xa7, 0xa8, 0xa9,                   // goto, jsr, ret
+  0xaa, 0xab,                         // tableswitch, lookupswitch
   0xc6, 0xc7,                         // ifnull, ifnonnull
   0xc8, 0xc9                          // goto_w, jsr_w
 ]);
 
-const OPCODE_NAMES = {
-  0x00: ["nop", 0],
-  0x03: ["iconst_0", 0],
-  0x04: ["iconst_1", 0],
-  0x05: ["iconst_2", 0],
-  0x06: ["iconst_3", 0],
-  0x07: ["iconst_4", 0],
-  0x08: ["iconst_5", 0],
-  0x10: ["bipush", 1],
-  0x11: ["sipush", 2],
-  0x12: ["ldc", 1],
-  0x15: ["iload", 1],
-  0x1a: ["iload_0", 0],
-  0x1b: ["iload_1", 0],
-  0x1c: ["iload_2", 0],
-  0x1d: ["iload_3", 0],
-  0x2a: ["aload_0", 0],
-  0x2b: ["aload_1", 0],
-  0x2c: ["aload_2", 0],
-  0x2d: ["aload_3", 0],
-  0x2f: ["laload", 0],
-  0x3b: ["istore_0", 0],
-  0x3c: ["istore_1", 0],
-  0x3d: ["istore_2", 0],
-  0x3e: ["istore_3", 0],
-  0x4b: ["astore_0", 0],
-  0x4c: ["astore_1", 0],
-  0x4d: ["astore_2", 0],
-  0x4e: ["astore_3", 0],
-  0x50: ["lastore", 0],
-  0x60: ["iadd", 0],
-  0x83: ["lxor", 0],
-  0x84: ["iinc", 2],
-  0xa7: ["goto", 2],
-  0xac: ["ireturn", 0],
-  0xb0: ["areturn", 0],
-  0xb1: ["return", 0],
-  0xb7: ["invokespecial", 2],
-  0xb8: ["invokestatic", 2],
-  0xbc: ["newarray", 1],
-  0xc8: ["goto_w", 4]
-};
+/**
+ * Length in bytes of the instruction that starts at code[pc], following the JVM
+ * specification: tableswitch/lookupswitch padding is measured from the start of
+ * the code array, and wide doubles the index operand (iinc also its constant).
+ * Throws on reserved/unused opcodes and on instructions cut off by the end of code.
+ * @param {Uint8Array} code
+ * @param {number} pc
+ * @returns {number}
+ */
+export function instructionLength(code, pc) {
+  const op = code[pc];
+  if (op === undefined) throw new RangeError(`No instruction at pc ${pc}`);
+  if (op > 0xc9) throw new Error(`Reserved or unused opcode 0x${op.toString(16)} at pc ${pc}`);
+  let len;
+  const need = (n) => {
+    if (pc + n > code.length) throw new RangeError(`Instruction ${MNEMONICS[op]} at pc ${pc} is cut off by the end of the code (needs ${n} bytes, ${code.length - pc} left)`);
+  };
+  const s32 = (at) => { need(at - pc + 4); return ((code[at] << 24) | (code[at + 1] << 16) | (code[at + 2] << 8) | code[at + 3]) | 0; };
+  if (op === 0xaa || op === 0xab) {
+    const base = pc + 1 + ((4 - ((pc + 1) % 4)) % 4); // 0-3 padding bytes so operands are 4-aligned
+    if (op === 0xaa) {
+      const low = s32(base + 4);
+      const high = s32(base + 8);
+      if (low > high) throw new Error(`tableswitch at pc ${pc} has low ${low} > high ${high}`);
+      len = base - pc + 12 + (high - low + 1) * 4;
+    } else {
+      const npairs = s32(base + 4);
+      if (npairs < 0) throw new Error(`lookupswitch at pc ${pc} has negative npairs ${npairs}`);
+      len = base - pc + 8 + npairs * 8;
+    }
+  } else if (op === 0xc4) {
+    need(2);
+    const inner = code[pc + 1];
+    if (inner === 0x84) len = 6;                                  // wide iinc idx16 const16
+    else if ((inner >= 0x15 && inner <= 0x19) || (inner >= 0x36 && inner <= 0x3a) || inner === 0xa9) len = 4;
+    else throw new Error(`wide at pc ${pc} modifies 0x${inner.toString(16)}, which wide cannot modify`);
+  } else {
+    len = 1 + operandBytes(op);
+  }
+  need(len);
+  return len;
+}
+
+/**
+ * Decode a CONSTANT_Utf8 payload. Class files use modified UTF-8 (JVMS 4.4.7):
+ * U+0000 is written as C0 80 and supplementary characters as two 3-byte
+ * surrogates, so a standard UTF-8 decoder mangles both.
+ * @param {Uint8Array} b
+ * @returns {string}
+ */
+export function decodeModifiedUtf8(b) {
+  const units = [];
+  for (let i = 0; i < b.length;) {
+    const x = b[i];
+    if (x < 0x80 && x !== 0) { units.push(x); i += 1; }
+    else if ((x & 0xe0) === 0xc0 && i + 1 < b.length && (b[i + 1] & 0xc0) === 0x80) {
+      units.push(((x & 0x1f) << 6) | (b[i + 1] & 0x3f)); i += 2;
+    } else if ((x & 0xf0) === 0xe0 && i + 2 < b.length && (b[i + 1] & 0xc0) === 0x80 && (b[i + 2] & 0xc0) === 0x80) {
+      units.push(((x & 0x0f) << 12) | ((b[i + 1] & 0x3f) << 6) | (b[i + 2] & 0x3f)); i += 3;
+    } else {
+      throw new Error(`Invalid modified UTF-8 byte 0x${x.toString(16)} at offset ${i}`);
+    }
+  }
+  let out = "";
+  for (let i = 0; i < units.length; i += 4096) out += String.fromCharCode(...units.slice(i, i + 4096));
+  return out;
+}
 
 class ByteWriter {
   constructor() {
@@ -234,7 +308,7 @@ export function parseClassFile(input) {
     switch (tag) {
       case 1: {
         const len = u2();
-        const str = textDecoder.decode(bytes.slice(pos, pos + len));
+        const str = decodeModifiedUtf8(bytes.subarray(pos, pos + len));
         pos += len;
         cp[i] = { tag, kind: "Utf8", value: str };
         break;
@@ -326,13 +400,12 @@ export function parseClassFile(input) {
     let pc = 0;
     while (pc < codeBytes.length) {
       const opcode = codeBytes[pc];
+      const length = instructionLength(codeBytes, pc);
       if (opcode === OP_LXOR) lxorCount++;
       if (BRANCH_OPCODES.has(opcode)) branchCount++;
-      const info = OPCODE_NAMES[opcode];
-      const opName = info ? info[0] : `op_0x${opcode.toString(16)}`;
-      const opLen = info ? info[1] : 0;
-      instructions.push({ pc, opcode, mnemonic: opName });
-      pc += 1 + opLen;
+      const mnemonic = opcode === 0xc4 ? `wide ${MNEMONICS[codeBytes[pc + 1]]}` : MNEMONICS[opcode];
+      instructions.push({ pc, opcode, mnemonic, length });
+      pc += length;
     }
 
     totalLxorCount += lxorCount;
