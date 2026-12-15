@@ -1,3 +1,7 @@
+<!-- status-badge:start -->
+[![Status: Maintained](https://img.shields.io/badge/status-Maintained-blue)](#current-status-dec-14-2026) [![ci.yml](https://github.com/eyeoverthink/jvm-hdops-bytecode/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/eyeoverthink/jvm-hdops-bytecode/actions/workflows/ci.yml)
+<!-- status-badge:end -->
+
 # `@eyeoverthink/jvm-hdops-bytecode`
 
 Zero-dependency **JVM `.class` binary emitter & disassembler** (`0xCAFEBABE`) for unrolled branchless `157 × lxor` (`0x83`) hyperdimensional vector binding (`157 × 64 = 10,048` bits) and `Long.bitCount` Hamming distance, paired with Java source generation and a simple HotSpot timing harness.
@@ -6,9 +10,9 @@ Zero-dependency **JVM `.class` binary emitter & disassembler** (`0xCAFEBABE`) fo
 ## Current status (Dec 14, 2026)
 
 - **What it is:** A zero-dependency JVM .class emitter and disassembler for unrolled branchless hyperdimensional binding, with Java HotSpot benchmarks.
-- **Live / maintained:** Live: https://eyeoverthink.github.io/jvm-hdops-bytecode/ (last release 1.0.0).
-- **Just merged:** Nothing in this pass.
-- **Open PRs pending:** #1 (class-file parser fix, version 1.1.0) passes its tests but conflicts with main in package.json.
+- **Live / maintained:** Live: https://eyeoverthink.github.io/jvm-hdops-bytecode/ (version 1.1.0, not published to npm).
+- **Just merged:** #1, class-file parser instruction-length fix and a measured benchmark claim.
+- **Open PRs pending:** None.
 <!-- status-2026-12-14:end -->
 
 **Live Explorer:** https://eyeoverthink.github.io/jvm-hdops-bytecode/
